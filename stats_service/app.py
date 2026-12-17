@@ -1147,10 +1147,9 @@ async def lifespan(app: FastAPI):
                 client.add_event_handler(on_trigger, events.NewMessage(outgoing=True))
                 log.info("триггер в чате: «%s»", TRIGGER_WORD)
                 await resolve_entity()
-                try:
-                    await sync_once()
-                except Exception:
-                    log.exception("первый пересчёт не удался, продолжу в фоне")
+                # Не блокируем запуск HTTP-сервера полным сканированием истории:
+                # Render должен увидеть открытый порт сразу после старта приложения.
+                # Начальный пересчёт и дальнейшая синхронизация выполняются в фоне.
                 task = asyncio.create_task(sync_loop())
         except Exception as exc:
             state["status"] = "error"
